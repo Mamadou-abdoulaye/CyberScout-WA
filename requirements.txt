@@ -1,0 +1,8 @@
+httpx
+beautifulsoup4
+lxml
+anthropic
+pydantic
+python-dotenv
+jinja2
+pytest

@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+data/preview.html
+
+# Notes de travail locales (non publiées)
+CLAUDE.md
+CLAUDE.local.md
+PromptAlertJob.txt

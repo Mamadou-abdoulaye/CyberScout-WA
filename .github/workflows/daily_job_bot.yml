@@ -1,0 +1,48 @@
+name: Veille emploi quotidienne
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # 05h17 UTC = 05h17 à Dakar et Conakry (heure non ronde : GitHub retarde moins, sans garantie)
+  workflow_dispatch:        # bouton « Run workflow » pour un lancement manuel
+
+permissions:
+  contents: write           # pour recommiter data/seen_jobs.json
+
+concurrency:
+  group: daily-job-bot      # jamais deux exécutions en même temps
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Lancer le bot
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_RECEIVER: ${{ secrets.EMAIL_RECEIVER }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: python main.py
+
+      - name: Sauvegarder la mémoire des offres vues
+        run: |
+          git config user.name "cyberscout-bot"
+          git config user.email "cyberscout-bot@users.noreply.github.com"
+          git add data/seen_jobs.json
+          git diff --cached --quiet || git commit -m "Mémoire des offres vues : $(date -u +%F)"
+          git push
